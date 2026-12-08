@@ -1,20 +1,21 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import type { Lang, Step } from "@/lib/types";
 import { ui } from "@/lib/ui";
 import { fill, fillUrl } from "@/lib/resources";
+
+const noSubscribe = () => () => {};
 
 export default function Plan(props: { sessionId: string; zip: string; lang: Lang; steps: Step[]; status: Record<string, string>; contact: string }) {
   const [lang, setLang] = useState<Lang>(props.lang);
   const [status, setStatus] = useState(props.status);
   const [contact, setContact] = useState(props.contact);
   const [copied, setCopied] = useState(false);
-  const [canShare, setCanShare] = useState(false);
-  const [origin, setOrigin] = useState("");
+  // Browser-only values: "" / false during SSR and hydration, then the real value on the client.
+  const canShare = useSyncExternalStore(noSubscribe, () => typeof navigator.share === "function", () => false);
+  const origin = useSyncExternalStore(noSubscribe, () => window.location.origin, () => "");
   const t = (k: string) => ui[k][lang];
-
-    useEffect(() => { setCanShare(!!navigator.share); setOrigin(window.location.origin); }, []);
 
   const link = origin ? `${origin}/plan/${props.sessionId}?lang=${lang}` : "";
 
