@@ -21,3 +21,23 @@
 - Rate limiting (TODO item 5): which store should back a per-IP limit? Upstash Redis (Vercel KV), a Postgres table in the existing Neon DB, or Vercel Firewall rate-limit rules (no code)? And what limits: for example 5 letters/IP/hour and 3 login emails/address/hour?
 - Magic-link verification is a `GET` (`/api/auth/verify?token=...`). Corporate mail scanners (for example Outlook Safe Links) can open the link first and burn the one-time token. Should verification move to a confirm page with a POST button? It's a product decision, so it isn't on the TODO yet.
 - `PATCH /api/sessions/[id]`, `/plan/[id]` and `POST /api/reminders` are intentionally unauthenticated: the unguessable id works as the person's key. Please confirm this is the intended model.
+
+## 2026-12-08 — Item 2: fix `npm run lint`
+
+**What changed**
+- Added `eslint@^9` and `eslint-config-next@^16.5.0` (matches `next`) as dev deps, a flat `eslint.config.mjs` using `eslint-config-next/core-web-vitals` + `eslint-config-next/typescript` (per `node_modules/next/dist/docs/app/api-reference/config/eslint.md`), and switched the script to `eslint .`. ESLint 9 rather than 10 because some bundled plugins don't list 10 as a peer yet.
+- Fixed the 4 errors the new config found (no rules disabled):
+  - `app/navigator/login.tsx`: escaped two apostrophes (`react/no-unescaped-entities`).
+  - `app/navigator/page.tsx`: the letters-table fallback no longer reassigns a `let` inside `.catch`; it catches to `null` and derives `lettersReady` from that (`react-hooks/immutability`). Same behaviour.
+  - `app/plan/[id]/plan.tsx`: `origin` and `canShare` now come from `useSyncExternalStore` (server snapshot `""`/`false`) instead of `setState` in a `useEffect` (`react-hooks/set-state-in-effect`). Same SSR/hydration behaviour, without the extra render.
+
+**Verification**
+- `npm ci` then `npm i -D eslint@^9 eslint-config-next@16.5.0`: OK.
+- `npm run lint`: 0 errors, 4 warnings (left as is, out of scope: unused `_z` in `app/api/sessions/route.ts` and `_plan` in `app/pathway/[id]/page.tsx`, `<img>` in `app/eksplike-let/explainer.tsx` for a local upload preview, custom font `<link>` in `app/layout.tsx`).
+- `DATABASE_URL=… npx tsc --noEmit`: passes.
+- `DATABASE_URL=… npm run build`: passes, all routes built (`prisma migrate deploy` skipped, no DB).
+- No tests exist yet (TODO item 3).
+- `npm audit`: still 1 high (`zod`, TODO item 9); the new dev deps added none.
+
+**Open questions for the owner**
+- Should lint run in CI and fail on warnings? Today the 4 warnings above don't fail `npm run lint`.

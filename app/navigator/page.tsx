@@ -26,16 +26,14 @@ export default async function Navigator({ searchParams }: { searchParams: Promis
     db.session.findMany({ orderBy: { createdAt: "desc" }, take: 20, include: { steps: true } }),
   ]);
   // Letters live in a newer table; if its migration hasn't run yet, keep the rest of the dashboard working.
-  let lettersReady = true;
-  const [openLetters, lettersTotal, lettersReviewed, aiWrong] = await Promise.all([
+  const lettersResult = await Promise.all([
     db.letterReview.findMany({ where: { status: "open" }, orderBy: { createdAt: "desc" }, take: 100 }),
     db.letterReview.count(),
     db.letterReview.count({ where: { status: "done" } }),
     db.letterReview.count({ where: { reviewNote: { startsWith: "[AI wrong]" } } }),
-  ]).catch(() => {
-    lettersReady = false;
-    return [[], 0, 0, 0] as const;
-  });
+  ]).catch(() => null);
+  const lettersReady = lettersResult !== null;
+  const [openLetters, lettersTotal, lettersReviewed, aiWrong] = lettersResult ?? ([[], 0, 0, 0] as const);
   const letters = [...openLetters].sort((a, b) => Number(b.redFlag) - Number(a.redFlag) || urgencyRank[a.urgency] - urgencyRank[b.urgency]);
   const sessionsById = new Map(recent.map((s) => [s.id, s]));
 

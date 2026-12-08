@@ -14,10 +14,10 @@ export default function Login({ error }: { error?: boolean }) {
       <h1>Sign in</h1>
       {error && <div className="note">That link is invalid or expired. Request a new one.</div>}
       {sent ? (
-        <p className="lead">If that email belongs to a navigator, a sign-in link is on its way. It's valid for 20 minutes.</p>
+        <p className="lead">If that email belongs to a navigator, a sign-in link is on its way. It&apos;s valid for 20 minutes.</p>
       ) : (
         <>
-          <p className="lead">Enter your navigator email and we'll send you a one-time link.</p>
+          <p className="lead">Enter your navigator email and we&apos;ll send you a one-time link.</p>
           <input className="tel" type="email" inputMode="email" placeholder="you@khada.xyz" value={email} onChange={(e) => setEmail(e.target.value)} />
           <button className="big" disabled={!/\S+@\S+\.\S+/.test(email)} onClick={submit}>Send link</button>
         </>
